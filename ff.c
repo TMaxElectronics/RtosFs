@@ -3557,7 +3557,10 @@ FRESULT f_mount (
 /* Open or Create a File                                                 */
 /*-----------------------------------------------------------------------*/
 
-FIL * f_open (
+/* The open itself, on a file object that f_openEx() has allocated. Every way out of here is an FRESULT (INIT_NAMBUF()
+   for example returns FR_NOT_ENOUGH_CORE from the function), so the file object can be freed in one place */
+static FRESULT open_file (
+	FIL* fp,			/* Pointer to the blank file object */
 	const TCHAR* path,	/* Pointer to the file name */
 	BYTE mode			/* Access mode and file open mode flags */
 )
@@ -3570,10 +3573,6 @@ FIL * f_open (
 	FSIZE_t ofs;
 #endif
 	DEF_NAMBUF
-
-    FIL * fp = ff_memalloc(sizeof(FIL));
-	if (!fp) return FR_INVALID_OBJECT;
-    memset(fp, 0, sizeof(FIL));
 
 	/* Get logical drive number */
 	mode &= FF_FS_READONLY ? FA_READ : FA_READ | FA_WRITE | FA_CREATE_ALWAYS | FA_CREATE_NEW | FA_OPEN_ALWAYS | FA_OPEN_APPEND;
@@ -3734,18 +3733,45 @@ FIL * f_open (
 
 		FREE_NAMBUF();
 	}
-    
-#if FF_FS_REENTRANT
-    //release fs object
-	unlock_fs(fs, res);
-#endif
 
-	if (res != FR_OK){
-        fp->obj.fs = 0;	/* Invalidate file object on error */
-        ff_memfree(fp);
-        return (FIL*) res;
-    } 
-    return fp;
+	if (res != FR_OK) fp->obj.fs = 0;	/* Invalidate file object on error */
+
+	LEAVE_FF(fs, res);  //release fs object
+}
+
+/* Opens a file. Returns the new file object (f_close() frees it), or NULL if the file could not be opened.
+   result (may be NULL) gets the FRESULT code.
+   NOTE: f_open() used to return the FRESULT code cast to a pointer (a value from 1 to 19) on an error, and FR_INVALID_OBJECT 
+   when there was no memory. Code that checked for that ("fp < 0xff" or similar) still works, a check for NULL works now too */
+FIL * f_openEx (
+	const TCHAR* path,	/* Pointer to the file name */
+	BYTE mode,			/* Access mode and file open mode flags */
+	FRESULT* result		/* Where to put the result code, or NULL */
+)
+{
+	FRESULT res = FR_NOT_ENOUGH_CORE;
+
+	FIL * fp = ff_memalloc(sizeof(FIL));
+	if (fp) {
+		memset(fp, 0, sizeof(FIL));
+
+		res = open_file(fp, path, mode);
+		if (res != FR_OK) {
+			ff_memfree(fp);
+			fp = 0;
+		}
+	}
+
+	if (result) *result = res;
+	return fp;
+}
+
+FIL * f_open (
+	const TCHAR* path,	/* Pointer to the file name */
+	BYTE mode			/* Access mode and file open mode flags */
+)
+{
+	return f_openEx(path, mode, 0);
 }
 
 

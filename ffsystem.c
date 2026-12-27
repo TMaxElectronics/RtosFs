@@ -8,7 +8,7 @@
 #include "FreeRTOS.h"
 
 
-#if FF_USE_LFN == 3	/* Dynamic memory allocation */
+/* Dynamic memory allocation. Not only for FF_USE_LFN == 3: f_open() allocates the file object with it */
 
 /*------------------------------------------------------------------------*/
 /* Allocate a memory block                                                */
@@ -32,8 +32,6 @@ void ff_memfree (
 {
 	vPortFree(mblock);	/* Free the memory block with POSIX API */
 }
-
-#endif
 
 
 

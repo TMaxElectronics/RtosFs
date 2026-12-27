@@ -286,7 +286,8 @@ typedef enum {
 /*--------------------------------------------------------------*/
 /* FatFs module application interface                           */
 
-FIL * f_open (const TCHAR* path, BYTE mode);				/* Open or create a file */
+FIL * f_open (const TCHAR* path, BYTE mode);				/* Open or create a file. Returns NULL if that failed */
+FIL * f_openEx (const TCHAR* path, BYTE mode, FRESULT* result);	/* The same, and says why it failed */
 FRESULT f_close (FIL* fp);											/* Close an open file object */
 FRESULT f_read (FIL* fp, void* buff, UINT btr, UINT* br);			/* Read data from the file */
 FRESULT f_write (FIL* fp, const void* buff, UINT btw, UINT* bw);	/* Write data to the file */
@@ -351,10 +352,9 @@ WCHAR ff_oem2uni (WCHAR oem, WORD cp);	/* OEM code to Unicode conversion */
 WCHAR ff_uni2oem (DWORD uni, WORD cp);	/* Unicode to OEM code conversion */
 DWORD ff_wtoupper (DWORD uni);			/* Unicode upper-case conversion */
 #endif
-#if FF_USE_LFN == 3						/* Dynamic memory allocation */
+/* Dynamic memory allocation. Needed in every configuration, as f_open() allocates the file object */
 void* ff_memalloc (UINT msize);			/* Allocate memory block */
 void ff_memfree (void* mblock);			/* Free memory block */
-#endif
 
 /* Sync functions */
 #if FF_FS_REENTRANT
