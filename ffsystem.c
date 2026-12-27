@@ -101,7 +101,7 @@ int ff_del_syncobj (	/* 1:Function succeeded, 0:Could not delete due to an error
 //	return (int)(err == OS_NO_ERR);
 
 	/* FreeRTOS */
-  vSemaphoreDelete(sobj);
+	if (sobj != NULL) vSemaphoreDelete(sobj);	/* (a volume whose sync object could not be created has none) */
 	return 1;
 
 	/* CMSIS-RTOS */
@@ -132,6 +132,7 @@ int ff_req_grant (	/* 1:Got a grant to access the volume, 0:Could not get a gran
 //	return (int)(err == OS_NO_ERR);
 
 	/* FreeRTOS */
+	if (sobj == NULL) return 0;
 	return (int)(xSemaphoreTake(sobj, FF_FS_TIMEOUT) == pdTRUE);
 
 	/* CMSIS-RTOS */
@@ -159,7 +160,7 @@ void ff_rel_grant (
 //	OSMutexPost(sobj);
 
 	/* FreeRTOS */
-	xSemaphoreGive(sobj);
+	if (sobj != NULL) xSemaphoreGive(sobj);
 
 	/* CMSIS-RTOS */
 //	osMutexRelease(sobj);
