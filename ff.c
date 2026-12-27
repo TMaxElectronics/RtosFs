@@ -3259,6 +3259,9 @@ static FRESULT find_volume (	/* FR_OK(0): successful, !=0: an error occurred */
 	fs->fs_type = 0;					/* Clear the filesystem object */
 	fs->pdrv = LD2PD(vol);				/* Bind the logical drive and a physical drive */
     
+    //the write protect bit is tested below, so start with the drive's real status (stat used to be uninitialised here)
+    stat = disk_status(fs->pdrv);
+    
     //try calling the FS task to initialise the drive
     if(FS_clearPowerTimeout()){
         //success
